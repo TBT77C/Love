@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 马年新年快乐</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;color:#fff;font-family:"Microsoft YaHei",sans-serif;overflow:hidden}
+#canvas{display:block;width:100vw;height:100vh;background:#000}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W = window.innerWidth;
+let H = window.innerHeight;
+canvas.width = W;
+canvas.height = H;
+
+window.addEventListener('resize', () => {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+});
+
+// 粒子
+class Particle {
+  constructor(x, y, vx, vy, c, life, size) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.c = c;
+    this.life = life;
+    this.max = life;
+    this.size = size;
+  }
+  update() {
+    this.life--;
+    if (this.life <= 0) return false;
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += 0.16;
+    this.vx *= 0.98;
+    return true;
+  }
+  draw() {
+    const a = this.life / this.max;
+    ctx.fillStyle = `rgba(${this.c[0]},${this.c[1]},${this.c[2]},${a})`;
+    ctx.fillRect(this.x, this.y, this.size, this.size);
+  }
+}
+
+// 祝福弹窗
+class Bless {
+  constructor(text) {
+    this.text = text;
+    this.w = 150 + Math.random() * 70;
+    this.h = 40 + Math.random() * 20;
+    this.x = Math.random() * (W - this.w - 20) + 10;
+    this.y = Math.random() * (H - this.h - 20) + 10;
+    this.alpha = 0;
+    const pal = [
+      [255,180,190],[130,200,240],[140,240,140],
+      [230,230,250],[255,255,200],[220,160,220]
+    ];
+    this.c = pal[Math.floor(Math.random() * pal.length)];
+  }
+  fade() {
+    if (this.alpha < 0.9) this.alpha += 0.012;
+  }
+  draw() {
+    ctx.fillStyle = `rgba(${this.c[0]},${this.c[1]},${this.c[2]},${this.alpha})`;
+    ctx.beginPath();
+    ctx.roundRect(this.x, this.y, this.w, this.h, 12);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${this.alpha*0.7})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,255,255,${this.alpha})`;
+    ctx.font = '16px Microsoft YaHei';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.text, this.x + this.w/2, this.y + this.h/2);
+  }
+}
+
+// 100条马年祝福
+const blessTexts = [
+"2026 马年大吉","马到成功 · 万事顺遂","新年快乐 · 平安喜乐",
+"龙马精神 · 身体健康","一马当先 · 事业高升","金马迎春 · 财源广进",
+"阖家幸福 · 岁岁安康","马年行大运 · 好事连连","前程似锦 · 步步高升",
+"喜乐常伴 · 万事胜意","春风得意马蹄疾","2026 所愿皆所得",
+"福暖四季 · 顺遂无忧","新岁启封 · 马运亨通","日子滚烫 · 人间可爱",
+"灵马送福 · 好运常在","岁岁常欢愉 · 年年皆胜意","2026 闪闪发光",
+"马踏春风 · 福满人间","策马扬鞭 · 勇攀高峰","金戈铁马 · 气吞万里",
+"马不停蹄 · 梦想成真","天马行空 · 创意无限","老马识途 · 稳扎稳打",
+"快马加鞭 · 效率翻倍","万马奔腾 · 气势如虹","马首是瞻 · 引领潮流",
+"马到功成 · 金榜题名","马放南山 · 岁月静好","马年纳福 · 五福临门",
+"马不停蹄 · 财源滚滚","马年行大运 · 财运亨通","马年新气象 · 万象更新",
+"马年添喜 · 喜事连连","马年安康 · 福寿绵长","马年吉祥 · 如意安康",
+"马年顺意 · 心想事成","马年兴旺 · 家业昌盛","马年腾飞 · 再创辉煌",
+"2026 马到成功","马年鸿运当头","马年福星高照","马年喜气洋洋",
+"马年笑口常开","马年身体健康","马年工作顺利","马年学习进步",
+"马年爱情甜蜜","马年家庭和睦","马年朋友满天下","马年知己常相伴",
+"马年风景如画","马年旅途愉快","马年美食相伴","马年好梦连连",
+"马年惊喜不断","马年好运连连","马年幸福满满","马年快乐多多",
+"马年收获满满","马年成长多多","马年感恩常在","马年珍惜当下",
+"马年展望未来","马年不负韶华","马年勇往直前","马年乘风破浪",
+"马年披荆斩棘","马年再创佳绩","马年续写华章","马年不负时代",
+"马年不负人民","马年不负自己","马年不负初心","马年不负梦想",
+"马年发大财","马年走大运","马年交好运","马年福满门",
+"马年喜盈门","马年乐开怀","马年笑开颜","马年万事兴",
+"马年百业旺","马年五谷丰","马年六畜兴","马年四季安",
+"马年八方来财","马年九九同心","马年十全十美","2026 新年快乐",
+"马年吉祥如意","马年平安顺遂","马年富贵双全","马年喜乐长安",
+"马年万事顺心","马年步步高升","马年大吉大利","马年好运连连"
+];
+
+const particles = [];
+const blessList = [];
+let countdown = 10;
+let counting = true;
+let lastCount = Date.now();
+let lastBless = Date.now();
+const blessInterval = 220;
+
+const colors = [
+  [255,80,80],[255,200,0],[255,255,80],
+  [80,255,80],[80,200,255],[180,80,255]
+];
+
+function fire() {
+  const x = Math.random() * (W-200) + 100;
+  const y = Math.random() * (H/2) + 60;
+  const c = colors[Math.floor(Math.random()*colors.length)];
+  for (let i=0; i<90; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = Math.random() * 6 + 3;
+    const vx = Math.cos(a)*s;
+    const vy = Math.sin(a)*s;
+    particles.push(new Particle(x,y,vx,vy,c,70+Math.random()*40,3));
+  }
+}
+
+function addOneBless() {
+  if (blessTexts.length === 0) return;
+  const idx = Math.floor(Math.random() * blessTexts.length);
+  const t = blessTexts.splice(idx,1)[0];
+  blessList.push(new Bless(t));
+}
+
+function draw() {
+  ctx.fillStyle = 'rgba(0,0,0,0.9)';
+  ctx.fillRect(0,0,W,H);
+
+  // 粒子
+  for (let i=particles.length-1; i>=0; i--) {
+    const p = particles[i];
+    if (!p.update()) {
+      particles.splice(i,1);
+      continue;
+    }
+    p.draw();
+  }
+
+  if (counting) {
+    // 顶部标题
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 32px Microsoft YaHei';
+    ctx.textAlign = 'center';
+    ctx.fillText('2026新年快乐倒计时', W/2, 60);
+
+    // 中间倒计时数字
+    ctx.font = `bold ${W/7}px Microsoft YaHei`;
+    ctx.fillText(String(countdown), W/2, H/2+50);
+  } else {
+    // 永久居中 2026 新年快乐
+    ctx.fillStyle = '#ffd700';
+    ctx.font = `bold ${W/14}px Microsoft YaHei`;
+    ctx.fillText('2026', W/2, H/2 - 40);
+    ctx.font = `bold ${W/20}px Microsoft YaHei`;
+    ctx.fillText('新年快乐', W/2, H/2 + 60);
+  }
+
+  // 祝福
+  for (const b of blessList) {
+    b.fade();
+    b.draw();
+  }
+}
+
+function loop() {
+  draw();
+  const now = Date.now();
+
+  if (counting) {
+    if (now - lastCount >= 1000) {
+      lastCount = now;
+      fire();
+      countdown--;
+      if (countdown < 0) {
+        counting = false;
+        lastBless = now;
+      }
+    }
+  } else {
+    if (now - lastBless >= blessInterval) {
+      lastBless = now;
+      addOneBless();
+    }
+    if (Math.random() < 0.05) fire();
+  }
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
